@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 10
     if: github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Periksa tanda tangan dan identitas aplikasi
@@ -30,7 +30,11 @@ jobs:
           set -euo pipefail
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           "$tools/apksigner" verify --print-certs KopiKita.apk | tee "$RUNNER_TEMP/cert.txt"
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 484e72eaab68ba221a0bcf6f9421bf095a1e07a84b8f06076bdc440757bccbee' "$RUNNER_TEMP/cert.txt"
+          pin='484e72eaab68ba221a0bcf6f9421bf095a1e07a84b8f06076bdc440757bccbee'
+          legacy="Signer #1 certificate SHA-256 digest: $pin"
+          current="V3.0 Signer: certificate SHA-256 digest: $pin"
+          actual=$(grep -F 'certificate SHA-256 digest:' "$RUNNER_TEMP/cert.txt")
+          [[ "$actual" == "$legacy" || "$actual" == "$current" ]]
           "$tools/aapt" dump badging KopiKita.apk > "$RUNNER_TEMP/package.txt"
           grep "^package: name='id.kopikita.kasirkafe' " "$RUNNER_TEMP/package.txt"
           version=$(awk -F"'" '/^package:/ {print $6}' "$RUNNER_TEMP/package.txt")
