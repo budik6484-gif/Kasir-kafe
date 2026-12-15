@@ -1,5 +1,7 @@
 # Kasir-kafe · KopiKita
 
+[Unduh KopiKita.apk untuk Android 8.0 ke atas](https://github.com/budik6484-gif/Kasir-kafe/raw/refs/heads/main/KopiKita.apk)
+
 Kasir kafe berbahasa Indonesia untuk desktop dan ponsel. Ganti nama kafe dan pajak lewat **Pengaturan → Edit profil**. Lima tema pastel tersedia di **Pengaturan → Tema aplikasi**.
 
 ## Android
