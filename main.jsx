@@ -32,6 +32,9 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/nunito-sans";
 import "./style.css";
+import { PhotoPicker, photoSrc } from "./photos";
+import { localRegister } from "./local-store";
+const laptop = !!window.laptopImages;
 import { Cup } from "./mascot";
 const categories = [
   "Semua",
@@ -151,17 +154,37 @@ function App({ session }) {
     if (busy) return;
     lock(true);
     const next = { ...s, ...patch };
+    let newPhoto;
     try {
       if (native) {
+        if (patch.menu) {
+          for (const item of patch.menu) {
+            if (item.img.startsWith("data:image/webp;base64,")) {
+              newPhoto = native.storePhoto(item.img.split(",")[1]);
+              if (!newPhoto) throw Error();
+              item.img = newPhoto;
+            }
+          }
+        }
         if (!native.save(JSON.stringify(next))) throw Error();
       } else if (session.name) {
         const r = await post("state", { version: session.version, data: next });
         if (!r.ok) throw Error();
         session.version++;
-      } else localStorage.setItem("kasir-v1", JSON.stringify(next));
+      } else await localRegister(next);
+      newPhoto = null;
+      if (native && patch.menu) {
+        for (const old of s.menu)
+          if (
+            old.img.startsWith("/photos/") &&
+            !next.menu.some((m) => m.img === old.img)
+          )
+            native.removePhoto(old.img);
+      }
       set(next);
       after?.();
     } catch {
+      if (newPhoto) native.removePhoto(newPhoto);
       alert(
         "Belum tersimpan. Periksa koneksi dan ruang penyimpanan, lalu muat ulang untuk memperbarui sesi dan data.",
       );
@@ -203,7 +226,12 @@ function App({ session }) {
       cafe: s.cafe,
       no: number(orders.length + 1),
       time: Date.now(),
-      items,
+      items: items.map(({ id, name, price, qty }) => ({
+        id,
+        name,
+        price,
+        qty,
+      })),
       subtotal,
       cut,
       fee,
@@ -233,6 +261,11 @@ function App({ session }) {
   }
   function form(e) {
     e.preventDefault();
+    const warning = e.currentTarget.querySelector(".photo-picker [role=alert]");
+    if (warning) {
+      warning.scrollIntoView({ block: "center" });
+      return;
+    }
     const a = Object.fromEntries(new FormData(e.target));
     const done = () => open("");
     if (modal === "Diskon") save({ discount: +a.discount }, done);
@@ -246,7 +279,7 @@ function App({ session }) {
         stock: +a.stock,
         price: +a.price,
         cat: +a.cat,
-        img: "/menu/" + a.img + ".webp",
+        img: a.img,
       };
       save(
         {
@@ -302,7 +335,7 @@ function App({ session }) {
       <main className={"wrap " + (page === 0 ? "pos" : "")}>
         {page === 0 || page === 2 ? (
           <section>
-            <div className="top">
+            <div className="top catalog">
               <h1>{page ? "Kelola Menu" : "Daftar Menu"}</h1>
               <label className="search">
                 <Search />
@@ -330,7 +363,7 @@ function App({ session }) {
                 </button>
               )}
             </div>
-            <div className="cats">
+            <div className="cats" hidden={!menu.length}>
               {categories.map((name, i) => {
                 const Icon = icons[i];
                 return (
@@ -358,13 +391,16 @@ function App({ session }) {
                         page ? (setEdit(m), open("Edit menu")) : change(m.id, 1)
                       }
                     >
-                      <img src={m.img} alt="" />
+                      <img src={photoSrc(m.img)} alt="" />
+                      {page === 2 && (
+                        <small className="stock">Stok {m.stock}</small>
+                      )}
                       <b>{m.name}</b>
                       <div className="row">
                         <strong>
                           {!page && out ? "Habis" : money(m.price)}
                         </strong>
-                        {page ? <small>Stok {m.stock}</small> : null}
+
                         <span className="add">
                           {page ? <Pencil size={16} /> : <Plus />}
                         </span>
@@ -389,11 +425,19 @@ function App({ session }) {
             </div>
             {!menu.length ? (
               <div className="panel setup">
-                <Cup />
+                <div className="samples">
+                  {[1, 4, 3].map((id) => (
+                    <img
+                      key={id}
+                      alt=""
+                      src={photoSrc("/menu/" + id + ".webp")}
+                    />
+                  ))}
+                </div>
                 <h2>Siapkan menu kafe Anda</h2>
                 <p>
-                  Masukkan harga dan stok yang berlaku di kafe Anda. Semua
-                  penjualan akan langsung tercatat.
+                  Tambahkan foto, harga, dan stok produk sendiri atau mulai
+                  dengan koleksi menu yang tersedia.
                 </p>
                 <button
                   className="primary"
@@ -492,7 +536,9 @@ function App({ session }) {
               </button>
             </div>
             <button className="primary" onClick={() => open("Akun")}>
-              {session.name || "Masuk dengan Google"}
+              {laptop
+                ? "Penyimpanan laptop"
+                : session.name || "Masuk dengan Google"}
             </button>
           </section>
         ) : (
@@ -582,7 +628,11 @@ function App({ session }) {
         )}
         {!page && (
           <>
-            <button className="primary mobile" onClick={() => show(true)}>
+            <button
+              className="primary mobile"
+              hidden={!menu.length}
+              onClick={() => show(true)}
+            >
               <ShoppingBag />
               Pesanan ({count}) · {money(total)}
             </button>
@@ -631,7 +681,7 @@ function App({ session }) {
                   <>
                     {items.map((i) => (
                       <div className="entry" key={i.id}>
-                        <img src={i.img} alt="" />
+                        <img src={photoSrc(i.img)} alt="" />
                         <div>
                           <b>{i.name}</b>
                           <div className="qty">
@@ -722,6 +772,12 @@ function App({ session }) {
                     Keluar
                   </button>
                 </>
+              ) : laptop ? (
+                <p>
+                  Menu, foto, dan transaksi disimpan di peramban laptop ini.
+                  Buka file yang sama dengan profil peramban yang sama. Ekspor
+                  laporan sebelum menghapus data peramban.
+                </p>
               ) : (
                 <>
                   <p>
@@ -877,6 +933,7 @@ function App({ session }) {
                 )}
                 {modal.endsWith("menu") && (
                   <>
+                    <PhotoPicker menu={seed.menu} initial={edit.img} />
                     <label>
                       Nama menu
                       <input
@@ -897,41 +954,30 @@ function App({ session }) {
                         ))}
                       </select>
                     </label>
-                    <label>
-                      Harga (Rp)
-                      <input
-                        type="number"
-                        min="1"
-                        max="999999999"
-                        required
-                        name="price"
-                        defaultValue={edit.price}
-                      />
-                    </label>
-                    <label>
-                      Stok
-                      <input
-                        type="number"
-                        min={cart.find((c) => c.id === edit.id)?.qty || 0}
-                        max="99999"
-                        required
-                        name="stock"
-                        defaultValue={edit.stock ?? 10}
-                      />
-                    </label>
-                    <label>
-                      Foto
-                      <select
-                        name="img"
-                        defaultValue={edit.img?.match(/\d+/)?.[0]}
-                      >
-                        {seed.menu.map((i) => (
-                          <option key={i.id} value={i.id}>
-                            {i.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className="price-stock">
+                      <label>
+                        Harga (Rp)
+                        <input
+                          type="number"
+                          min="1"
+                          max="999999999"
+                          required
+                          name="price"
+                          defaultValue={edit.price}
+                        />
+                      </label>
+                      <label>
+                        Stok
+                        <input
+                          type="number"
+                          min={cart.find((c) => c.id === edit.id)?.qty || 0}
+                          max="99999"
+                          required
+                          name="stock"
+                          defaultValue={edit.stock ?? 10}
+                        />
+                      </label>
+                    </div>
                     {edit.id && (
                       <button
                         type="button"
@@ -964,9 +1010,11 @@ function App({ session }) {
 Promise.resolve()
   .then(async () => {
     if (native) return { name: native.user(), data: JSON.parse(native.load()) };
-    const session = await (await fetch("/api/state")).json();
+    const session = laptop ? {} : await (await fetch("/api/state")).json();
     if (!session.name)
-      session.data = JSON.parse(localStorage.getItem("kasir-v1") || "null");
+      session.data =
+        (await localRegister()) ??
+        JSON.parse(localStorage.getItem("kasir-v1") || "null");
     return session;
   })
   .then((session) =>

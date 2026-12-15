@@ -18,6 +18,7 @@ try {
         rotation: () => localStorage.rotation || "auto",
         rotate: (m) => (localStorage.rotation = m),
         user: () => "",
+        storePhoto: (encoded) => "data:image/webp;base64," + encoded,
         save: (s) => {
           localStorage.state = s;
           return true;
@@ -47,7 +48,12 @@ try {
   await click("Buat menu pertama");
   await page.fill("[name=name]", "Latte Aren");
   await page.fill("[name=price]", "24000");
+  await page.locator("input[type=file]").setInputFiles("public/menu/3.webp");
+  await page.waitForSelector('.photo-picker img[src^="data:image/webp"]');
   await click("Simpan");
+  await page.waitForSelector('.product img[src^="data:image/webp"]');
+  await page.reload();
+  await page.waitForSelector('.product img[src^="data:image/webp"]');
   await click("Latte Aren");
   await page.locator(".mobile").click();
   for (const [width, height] of [

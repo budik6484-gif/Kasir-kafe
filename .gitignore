@@ -3,3 +3,4 @@ dist/
 .env*
 *.sqlite*
 test-results/
+KopiKita-Laptop.html

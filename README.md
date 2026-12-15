@@ -4,9 +4,19 @@
 
 Kasir kafe berbahasa Indonesia untuk desktop dan ponsel. Ganti nama kafe dan pajak lewat **Pengaturan → Edit profil**. Lima tema pastel tersedia di **Pengaturan → Tema aplikasi**.
 
+## Laptop
+
+[Unduh KopiKita-Laptop.html](https://github.com/budik6484-gif/Kasir-kafe/releases/latest/download/KopiKita-Laptop.html) dan buka dengan Chrome atau Edge terbaru. Seluruh aplikasi, font, dan foto bawaan sudah ada di dalam file. Kasir lokal bisa digunakan tanpa internet. Simpan file di lokasi tetap dan gunakan profil peramban yang sama. Riwayat disimpan di IndexedDB, terpisah dari file HTML dan HP. Hindari mode privat dan ekspor laporan sebelum membersihkan data peramban.
+
+Untuk membuat ulang file laptop, jalankan `npm run build` lalu `node laptop.mjs`. GitHub Actions mengemas file laptop dari aset APK yang telah diverifikasi.
+
+## Foto menu
+
+Buka **Menu → Tambah menu** atau tekan produk untuk mengeditnya. Pilih **Pilih foto** dan buka JPG, PNG, atau WebP hingga 20 MB. Periksa pratinjau dan pilih **Simpan**. Aplikasi menyimpan salinan WebP maksimal 800 piksel di sisi terpanjang. Foto asli tetap di perangkat. Untuk kembali ke foto bawaan, gunakan daftar di bawah tombol foto.
+
 ## Android
 
-Versi 1.1.0 mendukung **Pengaturan → Rotasi layar**. Otomatis mengikuti sensor HP. Pilih Potret untuk tampilan tegak atau Lanskap untuk tampilan mendatar. Pilihan disimpan pada perangkat. Untuk memperbarui versi 1.0.0, instal APK baru tanpa mencopot aplikasi lama agar data tetap tersimpan.
+Versi 1.2.0 mendukung **Pengaturan → Rotasi layar**. Otomatis mengikuti sensor HP. Pilih Potret untuk tampilan tegak atau Lanskap untuk tampilan mendatar. Pilihan disimpan pada perangkat. Untuk memperbarui versi sebelumnya, instal APK baru tanpa mencopot aplikasi lama agar data tetap tersimpan.
 
 
 Pasang KopiKita.apk pada Android 8.0 atau lebih baru dengan Android System WebView terkini. Pilih Buat menu pertama atau gunakan menu awal dan sesuaikan harga serta stok. Penjualan tersimpan di penyimpanan privat HP. Ekspor CSV secara berkala. Penghapusan data atau pencopotan aplikasi menghapus riwayat. Tidak ada sinkronisasi otomatis dengan versi web.

@@ -5,6 +5,9 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
+import android.net.Uri;
+import android.util.Base64;
+import java.util.UUID;
 import android.print.PrintManager;
 import android.util.AtomicFile;
 import android.webkit.*;
@@ -16,6 +19,16 @@ import org.json.JSONObject;
 
 public final class Kasir extends Activity {
     private WebView web;
+    private ValueCallback<Uri[]> picker;
+    private void finishPicker(Uri uri) {
+        ValueCallback<Uri[]> pending = picker;
+        picker = null;
+        if (pending != null) pending.onReceiveValue(uri == null ? null : new Uri[]{uri});
+    }
+    @Override protected void onDestroy() {
+        finishPicker(null);
+        super.onDestroy();
+    }
     private static final String HOME = "https://appassets.androidplatform.net/";
     private String csv;
     private volatile String profile = "local", email = "";
@@ -42,7 +55,21 @@ public final class Kasir extends Activity {
         settings.setAllowContentAccess(false);
         settings.setJavaScriptEnabled(true);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result, FileChooserParams params) {
+                finishPicker(null);
+                picker = result;
+                Intent choose = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});
+                try { startActivityForResult(choose,3); }
+                catch (ActivityNotFoundException e) {
+                    finishPicker(null);
+                    message("Pengelola foto tidak tersedia.");
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
@@ -51,6 +78,12 @@ public final class Kasir extends Activity {
                 String url = request.getUrl().toString();
                 if (url.startsWith(HOME)) {
                     String name = url.substring(HOME.length());
+                    if (name.matches("photos/[a-f0-9-]{36}")) {
+                        try {
+                            return new WebResourceResponse("image/webp",null,
+                                new FileInputStream(photoFile(name.substring(7))));
+                        } catch (IOException ignored) {}
+                    }
                     if (name.matches("[a-zA-Z0-9_/-]+[.](html|js|css|webp|woff2)")) {
                         String ext = name.substring(name.lastIndexOf('.')+1);
                         String mime = ext.equals("js") ? "application/javascript" :
@@ -72,7 +105,26 @@ public final class Kasir extends Activity {
     private AtomicFile file() {
         return new AtomicFile(new File(getFilesDir(),profile+".json"));
     }
+    private File photoFile(String id) {
+        return new File(getFilesDir(),profile+"-"+id+".webp");
+    }
     public final class Register {
+        @JavascriptInterface public String storePhoto(String encoded) {
+            if(encoded.length() > 3000000) return "";
+            String id=UUID.randomUUID().toString();
+            File target=photoFile(id);
+            try (FileOutputStream out=new FileOutputStream(target)) {
+                out.write(Base64.decode(encoded,Base64.DEFAULT));
+                out.getFD().sync();
+                return "/photos/"+id;
+            } catch(IOException | IllegalArgumentException e) {
+                target.delete();
+                return "";
+            }
+        }
+        @JavascriptInterface public void removePhoto(String path) {
+            if(path.matches("/photos/[a-f0-9-]{36}")) photoFile(path.substring(8)).delete();
+        }
         @JavascriptInterface public String rotation() {
             return getPreferences(MODE_PRIVATE).getString("rotation","auto");
         }
@@ -132,6 +184,19 @@ public final class Kasir extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data) {
         super.onActivityResult(code,result,data);
+        if (code==3) {
+            Uri uri = result==RESULT_OK && data!=null ? data.getData() : null;
+            try {
+                if (uri!=null && "content".equals(uri.getScheme()) &&
+                    java.util.Arrays.asList("image/jpeg","image/png","image/webp").contains(getContentResolver().getType(uri))) {
+                    finishPicker(uri);
+                    return;
+                }
+            } catch(SecurityException ignored) {}
+            finishPicker(null);
+            if (uri!=null) message("Pilih foto JPG, PNG, atau WebP.");
+            return;
+        }
         if (result != RESULT_OK || data == null) return;
         if (code==1 && csv!=null && data.getData()!=null) {
             try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {

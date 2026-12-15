@@ -1,4 +1,4 @@
-name: KopiKita Android
+name: KopiKita Android dan Laptop
 on:
   push:
     branches: [main]
@@ -41,7 +41,12 @@ jobs:
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "TAG=v$version" >> "$GITHUB_ENV"
           sha256sum KopiKita.apk > KopiKita.apk.sha256
-      - name: Publikasikan APK di GitHub Releases
+      - name: Kemas aplikasi laptop dari aset APK
+        run: |
+          unzip -q KopiKita.apk 'assets/*' -d "$RUNNER_TEMP/kopi"
+          node laptop.mjs "$RUNNER_TEMP/kopi/assets"
+          sha256sum KopiKita-Laptop.html > KopiKita-Laptop.html.sha256
+      - name: Publikasikan kedua versi di GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -52,9 +57,11 @@ jobs:
             cmp KopiKita.apk "$RUNNER_TEMP/KopiKita.apk"
             echo "Rilis ini sudah tersedia dan APK cocok."
           else
-            gh release create "$TAG" KopiKita.apk KopiKita.apk.sha256 \
+            gh release create "$TAG" KopiKita.apk KopiKita.apk.sha256 KopiKita-Laptop.html KopiKita-Laptop.html.sha256 \
               --target "$GITHUB_SHA" --title "KopiKita $TAG" \
               --notes 'Pilih **KopiKita.apk** di bagian Assets untuk Android 8.0 ke atas. Untuk memperbarui, pasang tanpa mencopot versi lama agar data tetap tersimpan.
 
-          Pilih Otomatis, Potret, atau Lanskap di **Pengaturan → Rotasi layar**.'
+          Untuk laptop, unduh **KopiKita-Laptop.html** dan buka lewat Chrome atau Edge. Kasir dapat dipakai tanpa internet. Data HP dan laptop tersimpan terpisah.
+
+          Tambahkan foto sendiri lewat **Menu → Tambah menu → Pilih foto**. Tampilan HP kini memakai foto lebih besar dengan navigasi bawah pada layar potret.'
           fi
