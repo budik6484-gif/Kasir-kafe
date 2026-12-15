@@ -2,7 +2,15 @@
 
 Kasir kafe berbahasa Indonesia untuk desktop dan ponsel. Ganti nama kafe dan pajak lewat **Pengaturan → Edit profil**. Lima tema pastel tersedia di **Pengaturan → Tema aplikasi**.
 
-## Menjalankan
+## Android
+
+Pasang KopiKita.apk pada Android 8.0 atau lebih baru dengan Android System WebView terkini. Pilih Buat menu pertama atau gunakan menu awal dan sesuaikan harga serta stok. Penjualan tersimpan di penyimpanan privat HP. Ekspor CSV secara berkala. Penghapusan data atau pencopotan aplikasi menghapus riwayat. Tidak ada sinkronisasi otomatis dengan versi web.
+
+Login Android memakai AccountManager Google dan verifikasi alamat email melalui API Google. Dibutuhkan layanan Google di HP, internet dan persetujuan akun. Untuk mendaftarkan klien OAuth Android, gunakan paket id.kopikita.kasirkafe dan SHA-1 sertifikat rilis pertama 9D:88:80:7C:BB:06:58:E8:07:9D:AF:72:12:BB:67:E1:EB:54:6C:9A. Akun Google terpisah dari kasir lokal. Akses lokal tetap tersedia tanpa login.
+
+Untuk build, gunakan JRE 21 dengan SDK_DIR berisi direktori android-15 (Build Tools 35.0.0), android-35 (SDK Platform 35) serta ecj.jar (Eclipse Compiler 3.40). Jalankan npm ci, lalu bash android/build.sh dengan KEYSTORE dan KEYPASS dari penyimpanan aman. Untuk memperbarui aplikasi, gunakan sertifikat penandatanganan yang sama dan naikkan versionCode.
+
+## Menjalankan versi web
 
 Gunakan Node.js 24 LTS dan npm.
 
@@ -19,9 +27,9 @@ Buka http://localhost:3000. Setelah mengubah tampilan, jalankan ulang build. Unt
 1. Buka [Google Auth Platform](https://console.cloud.google.com/auth/clients) di proyek Google Cloud. Lengkapi Branding dan Audience. Jika masih dalam mode pengujian, tambahkan akun penguji.
 2. Buat OAuth Client bertipe **Web application**. Tambahkan `http://localhost:3000` dan origin HTTPS tempat aplikasi dihosting ke **Authorized JavaScript origins** tanpa path atau garis miring terakhir.
 3. Buat berkas `.env` di samping server.mjs berisi `GOOGLE_CLIENT_ID=ID_ANDA.apps.googleusercontent.com`. Gunakan ID lengkap dari Google. Client secret tidak diperlukan. Jalankan ulang npm start.
-4. Klik **Kasir Demo** atau **Pengaturan → Masuk dengan Google**. Server memverifikasi token Google. Sesi berakhir setelah 12 jam atau ketika server dimulai ulang.
+4. Klik **Kasir Lokal** atau **Pengaturan → Masuk dengan Google**. Server memverifikasi token Google. Sesi berakhir setelah 12 jam atau ketika server dimulai ulang.
 
-Mode demo menyimpan data di localStorage per peramban. Semua pemakai profil peramban yang sama dapat melihat data demo. Setiap akun Google memiliki data tersendiri di SQLite, tanpa migrasi dari demo. Jika dua perangkat mengubah data bersamaan, muat ulang perangkat yang ditolak lalu ulangi perubahan.
+Kasir lokal versi web menyimpan data di localStorage per peramban. Setiap akun Google di web memiliki data tersendiri di SQLite, tanpa migrasi dari kasir lokal. Jika dua perangkat mengubah data bersamaan, muat ulang perangkat yang ditolak lalu ulangi perubahan.
 
 ## Pemakaian
 
@@ -33,7 +41,7 @@ Mode demo menyimpan data di localStorage per peramban. Semua pemakai profil pera
 
 Gunakan server Node dengan HTTPS, NODE_ENV=production, PORT sesuai host, dan DB_PATH di volume persisten (default kasir.sqlite). Cadangkan SQLite secara berkala. GitHub Pages tidak menjalankan backend ini. Versi ini cocok untuk satu usaha kecil per akun. Data akun disimpan sebagai satu dokumen dengan batas permintaan 10 MB. Untuk transaksi berjumlah besar, pisahkan transaksi ke tabel tersendiri sebelum mencapai batas tersebut. Belum ada peran staf atau audit transaksi.
 
-## Foto demo
+## Foto menu
 
 Foto bersumber dari [Unsplash](https://unsplash.com/license). Nomor mengacu ke public/menu.
 

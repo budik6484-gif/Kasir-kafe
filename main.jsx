@@ -44,6 +44,7 @@ const categories = [
 const icons = [LayoutGrid, Coffee, CupSoda, Utensils, Croissant, Heart];
 const pages = ["Kasir", "Riwayat", "Menu", "Laporan", "Pengaturan"];
 const themes = ["Sakura", "Matcha", "Lavender", "Blueberry", "Karamel"];
+const native = window.Kopi;
 const seed = {
   theme: 0,
   cafe: "KopiKita",
@@ -119,11 +120,7 @@ function Google({ clientId }) {
   );
 }
 function App({ session }) {
-  const [s, set] = useState(() =>
-    session.name
-      ? session.data || seed
-      : JSON.parse(localStorage.getItem("demo") || "null") || seed,
-  );
+  const [s, set] = useState(() => session.data || { ...seed, menu: [] });
   const [page, go] = useState(0),
     [cat, select] = useState(0),
     [q, search] = useState(""),
@@ -134,16 +131,31 @@ function App({ session }) {
     [date, filter] = useState(""),
     [mobile, show] = useState(false),
     [busy, lock] = useState(false);
+  useEffect(() => {
+    window.goBack = () => {
+      if (modal) open("");
+      else if (mobile) show(false);
+      else if (page) {
+        go(0);
+        select(0);
+        search("");
+      } else return false;
+      return true;
+    };
+    return () => delete window.goBack;
+  }, [modal, mobile, page]);
   async function save(patch, after) {
     if (busy) return;
     lock(true);
     const next = { ...s, ...patch };
     try {
-      if (session.name) {
+      if (native) {
+        if (!native.save(JSON.stringify(next))) throw Error();
+      } else if (session.name) {
         const r = await post("state", { version: session.version, data: next });
         if (!r.ok) throw Error();
         session.version++;
-      } else localStorage.setItem("demo", JSON.stringify(next));
+      } else localStorage.setItem("kasir-v1", JSON.stringify(next));
       set(next);
       after?.();
     } catch {
@@ -279,7 +291,7 @@ function App({ session }) {
             <span className="avatar">
               <UserRound />
             </span>
-            <span>{session.name || "Kasir Demo"}</span>
+            <span>{session.name || "Kasir Lokal"}</span>
             <ChevronDown size={16} />
           </button>
         </div>
@@ -372,7 +384,45 @@ function App({ session }) {
                 );
               })}
             </div>
-            {!visible.length && <p>Menu tidak ditemukan.</p>}
+            {!menu.length ? (
+              <div className="panel setup">
+                <Cup />
+                <h2>Siapkan menu kafe Anda</h2>
+                <p>
+                  Masukkan harga dan stok yang berlaku di kafe Anda. Semua
+                  penjualan akan langsung tercatat.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setEdit({});
+                    open("Tambah menu");
+                  }}
+                >
+                  <Plus />
+                  Buat menu pertama
+                </button>
+                <button
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Gunakan 14 menu awal dengan stok 30 per produk? Sesuaikan harga dan stok lewat tab Menu sebelum berjualan.",
+                      )
+                    ) {
+                      save({ menu: seed.menu }, () => {
+                        select(0);
+                        search("");
+                        go(2);
+                      });
+                    }
+                  }}
+                >
+                  Gunakan 14 menu awal
+                </button>
+              </div>
+            ) : (
+              !visible.length && <p>Menu tidak ditemukan.</p>
+            )}
           </section>
         ) : page === 4 ? (
           <section>
@@ -422,6 +472,14 @@ function App({ session }) {
               )}
               <a
                 download="penjualan.csv"
+                onClick={(e) => {
+                  if (native) {
+                    e.preventDefault();
+                    native.exportCSV(
+                      decodeURIComponent(e.currentTarget.href.split(",")[1]),
+                    );
+                  }
+                }}
                 href={
                   "data:text/csv;charset=utf-8," +
                   encodeURIComponent(
@@ -618,6 +676,7 @@ function App({ session }) {
                   <button
                     className="primary"
                     onClick={async () => {
+                      if (native) return native.logout();
                       await post("logout");
                       location.reload();
                     }}
@@ -628,10 +687,25 @@ function App({ session }) {
               ) : (
                 <>
                   <p>
-                    Mode demo menyimpan data di peramban ini. Akun Google
+                    Data kasir lokal tersimpan di perangkat ini. Akun Google
                     memiliki data terpisah.
                   </p>
-                  <Google clientId={session.clientId} />
+                  {native ? (
+                    <>
+                      <p>
+                        Data akun juga disimpan di HP ini. Ekspor laporan
+                        sebelum menghapus aplikasi.
+                      </p>
+                      <button
+                        className="primary"
+                        onClick={() => native.login()}
+                      >
+                        Masuk dengan Google
+                      </button>
+                    </>
+                  ) : (
+                    <Google clientId={session.clientId} />
+                  )}
                 </>
               )
             ) : modal === "Struk pembayaran" ? (
@@ -665,7 +739,12 @@ function App({ session }) {
                 <div className="row">
                   Kembalian <b>{money(edit.received - edit.total)}</b>
                 </div>
-                <button className="primary full" onClick={() => window.print()}>
+                <button
+                  className="primary full"
+                  onClick={() =>
+                    native ? native.printReceipt() : window.print()
+                  }
+                >
                   <Printer />
                   Cetak struk
                 </button>
@@ -844,8 +923,14 @@ function App({ session }) {
     </div>
   );
 }
-fetch("/api/state")
-  .then((r) => r.json())
+Promise.resolve()
+  .then(async () => {
+    if (native) return { name: native.user(), data: JSON.parse(native.load()) };
+    const session = await (await fetch("/api/state")).json();
+    if (!session.name)
+      session.data = JSON.parse(localStorage.getItem("kasir-v1") || "null");
+    return session;
+  })
   .then((session) =>
     createRoot(document.querySelector("#root")).render(
       <App session={session} />,

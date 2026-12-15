@@ -9,6 +9,9 @@ try {
   page.on("pageerror", console.error);
   const click = (text) => page.getByText(text, { exact: true }).first().click();
   await page.goto("http://localhost:3000");
+  page.on("dialog", (d) => d.accept());
+  await click("Gunakan 14 menu awal");
+  await click("Kasir");
   await page.waitForSelector("article");
   for (const width of [1360, 1024, 390]) {
     await page.setViewportSize({ width, height: 850 });

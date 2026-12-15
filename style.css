@@ -679,3 +679,18 @@ select {
     overflow: visible;
   }
 }
+.setup {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 18px;
+  text-align: center;
+}
+.setup p {
+  max-width: 420px;
+  margin: 0;
+  color: #74686c;
+}
+.setup > svg {
+  max-height: 105px;
+}
