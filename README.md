@@ -6,6 +6,9 @@ Kasir kafe berbahasa Indonesia untuk desktop dan ponsel. Ganti nama kafe dan paj
 
 ## Android
 
+Versi 1.1.0 mendukung **Pengaturan → Rotasi layar**. Otomatis mengikuti sensor HP. Pilih Potret untuk tampilan tegak atau Lanskap untuk tampilan mendatar. Pilihan disimpan pada perangkat. Untuk memperbarui versi 1.0.0, instal APK baru tanpa mencopot aplikasi lama agar data tetap tersimpan.
+
+
 Pasang KopiKita.apk pada Android 8.0 atau lebih baru dengan Android System WebView terkini. Pilih Buat menu pertama atau gunakan menu awal dan sesuaikan harga serta stok. Penjualan tersimpan di penyimpanan privat HP. Ekspor CSV secara berkala. Penghapusan data atau pencopotan aplikasi menghapus riwayat. Tidak ada sinkronisasi otomatis dengan versi web.
 
 Login Android memakai AccountManager Google dan verifikasi alamat email melalui API Google. Dibutuhkan layanan Google di HP, internet dan persetujuan akun. Untuk mendaftarkan klien OAuth Android, gunakan paket id.kopikita.kasirkafe dan SHA-1 sertifikat rilis pertama 9D:88:80:7C:BB:06:58:E8:07:9D:AF:72:12:BB:67:E1:EB:54:6C:9A. Akun Google terpisah dari kasir lokal. Akses lokal tetap tersedia tanpa login.

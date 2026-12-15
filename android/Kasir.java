@@ -3,6 +3,7 @@ package id.kopikita.kasirkafe;
 import android.accounts.*;
 import android.app.*;
 import android.content.*;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.print.PrintManager;
 import android.util.AtomicFile;
@@ -19,8 +20,16 @@ public final class Kasir extends Activity {
     private String csv;
     private volatile String profile = "local", email = "";
 
+    private void applyRotation(String mode) {
+        int requested = "portrait".equals(mode) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            : "landscape".equals(mode) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            : ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
+        setRequestedOrientation(requested);
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        applyRotation(getPreferences(MODE_PRIVATE).getString("rotation","auto"));
         web = new WebView(this);
         setContentView(web);
         web.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -64,6 +73,16 @@ public final class Kasir extends Activity {
         return new AtomicFile(new File(getFilesDir(),profile+".json"));
     }
     public final class Register {
+        @JavascriptInterface public String rotation() {
+            return getPreferences(MODE_PRIVATE).getString("rotation","auto");
+        }
+        @JavascriptInterface public void rotate(String mode) {
+            if (!"auto".equals(mode) && !"portrait".equals(mode) && !"landscape".equals(mode)) return;
+            runOnUiThread(() -> {
+                getPreferences(MODE_PRIVATE).edit().putString("rotation",mode).apply();
+                applyRotation(mode);
+            });
+        }
         @JavascriptInterface public String user() { return email; }
         @JavascriptInterface public String load() {
             AtomicFile storage = file();

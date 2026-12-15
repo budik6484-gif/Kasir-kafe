@@ -120,6 +120,9 @@ function Google({ clientId }) {
   );
 }
 function App({ session }) {
+  const [rotation, setRotation] = useState(
+    () => native?.rotation?.() || "auto",
+  );
   const [s, set] = useState(() => session.data || { ...seed, menu: [] });
   const [page, go] = useState(0),
     [cat, select] = useState(0),
@@ -427,6 +430,41 @@ function App({ session }) {
         ) : page === 4 ? (
           <section>
             <h1>Pengaturan</h1>
+            {native?.rotate && (
+              <div className="panel">
+                <h2>Rotasi layar</h2>
+                <div
+                  className="switch rotation"
+                  role="group"
+                  aria-label="Rotasi layar"
+                >
+                  {Object.entries({
+                    auto: "Otomatis",
+                    portrait: "Potret",
+                    landscape: "Lanskap",
+                  }).map(([key, label]) => (
+                    <button
+                      key={key}
+                      className={key === rotation ? "selected" : ""}
+                      aria-pressed={key === rotation}
+                      onClick={() => {
+                        setRotation(key);
+                        native.rotate(key);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p>
+                  {rotation === "auto"
+                    ? "Layar mengikuti arah HP."
+                    : rotation === "portrait"
+                      ? "Layar tetap tegak."
+                      : "Layar tetap mendatar."}
+                </p>
+              </div>
+            )}
             <div className="panel">
               <h2>Tema aplikasi</h2>
               <div className="themes">
